@@ -1,0 +1,36 @@
+<%- include('partials/header') %>
+
+<div class="breadcrumb"><a href="/orders">&larr; Kembali ke Riwayat Pesanan</a></div>
+
+<section class="card">
+  <h1>Detail Pesanan #<%= order.id %></h1>
+  <p><strong>Penerima:</strong> <%= order.recipient_name %></p>
+  <p><strong>Email Pemesan:</strong> <%= order.customer_email || '-' %></p>
+  <p><strong>Alamat Pengiriman:</strong> <%= order.shipping_address %></p>
+  <p><strong>Status:</strong> <span class="status-badge"><%= order.status %></span></p>
+  <p class="price-lg">Total: <%= formatRupiah(order.total_amount) %></p>
+
+  <h2>Item Pesanan</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Produk</th>
+        <th>Harga Satuan</th>
+        <th>Jumlah</th>
+        <th>Subtotal</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% items.forEach(function(item) { %>
+        <tr>
+          <td><%= item.product_name %></td>
+          <td><%= formatRupiah(item.unit_price) %></td>
+          <td><%= item.quantity %></td>
+          <td><%= formatRupiah(item.unit_price * item.quantity) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<%- include('partials/footer') %>

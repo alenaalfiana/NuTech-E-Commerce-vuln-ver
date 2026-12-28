@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+
+<section class="auth-wrapper">
+  <div class="card form-box">
+    <h1>Masuk ke NuTech Digital</h1>
+    <% if (error) { %>
+      <div class="alert-error"><%= error %></div>
+    <% } %>
+    <form action="/login" method="POST">
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" type="text" name="email" required placeholder="nama@email.com">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" required placeholder="Password Anda">
+      </div>
+      <button type="submit" class="btn-primary full-width">Masuk</button>
+    </form>
+    <p class="auth-switch">Belum punya akun? <a href="/register">Daftar di sini</a></p>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

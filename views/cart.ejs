@@ -1,0 +1,72 @@
+<%- include('partials/header') %>
+
+<h1>Keranjang Belanja</h1>
+
+<% if (error) { %>
+  <div class="alert-error"><%= error %></div>
+<% } %>
+
+<% if (cart.length === 0) { %>
+  <div class="card empty-state">
+    <p>Keranjang belanja Anda masih kosong.</p>
+    <a href="/products" class="btn-primary">Jelajahi Produk</a>
+  </div>
+<% } else { %>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Produk</th>
+        <th>Harga</th>
+        <th>Jumlah</th>
+        <th>Subtotal</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% cart.forEach(function(item) { %>
+        <tr>
+          <td><%= item.name %></td>
+          <td><%= formatRupiah(item.price) %></td>
+          <td>
+            <form action="/cart/update" method="POST" class="inline-form">
+              <input type="hidden" name="productId" value="<%= item.productId %>">
+              <input type="number" name="quantity" value="<%= item.quantity %>" min="0" class="qty-input">
+              <button type="submit" class="btn-secondary-sm">Ubah</button>
+            </form>
+          </td>
+          <td><%= formatRupiah(item.price * item.quantity) %></td>
+          <td>
+            <form action="/cart/remove" method="POST">
+              <input type="hidden" name="productId" value="<%= item.productId %>">
+              <button type="submit" class="btn-danger-sm">Hapus</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+
+  <div class="card checkout-box">
+    <h2>Ringkasan &amp; Checkout</h2>
+    <p>Total Item: <strong><%= totalQuantity %></strong></p>
+    <p class="price-lg">Total Bayar: <%= formatRupiah(totalAmount) %></p>
+
+    <% if (currentUser) { %>
+      <form action="/checkout" method="POST">
+        <div class="form-group">
+          <label for="recipient_name">Nama Penerima</label>
+          <input id="recipient_name" type="text" name="recipient_name" value="<%= currentUser.name %>" required>
+        </div>
+        <div class="form-group">
+          <label for="shipping_address">Alamat Pengiriman</label>
+          <textarea id="shipping_address" name="shipping_address" rows="3" required placeholder="Jl. Contoh No. 123, Jakarta"></textarea>
+        </div>
+        <button type="submit" class="btn-primary">Buat Pesanan</button>
+      </form>
+    <% } else { %>
+      <p><a href="/login" class="btn-primary">Masuk untuk Checkout</a></p>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

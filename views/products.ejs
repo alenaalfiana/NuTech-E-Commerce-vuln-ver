@@ -1,0 +1,38 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <h1>Katalog Perangkat NuTech Digital</h1>
+  <p>Temukan laptop, monitor, dan aksesoris developer dengan harga terbaik.</p>
+  <form action="/products" method="GET" class="search-bar">
+    <input type="text" name="q" placeholder="Cari produk atau kategori..." value="<%= searchQuery %>">
+    <button type="submit" class="btn-primary">Cari</button>
+  </form>
+  <% if (searchQuery) { %>
+    <p class="search-info">Hasil pencarian untuk: <strong><%- searchQuery %></strong></p>
+  <% } %>
+</section>
+
+<section class="product-grid">
+  <% if (products.length === 0) { %>
+    <div class="empty-state">Tidak ada produk yang cocok dengan pencarian Anda.</div>
+  <% } else { %>
+    <% products.forEach(function(product) { %>
+      <article class="card product-card">
+        <div class="card-badge"><%= product.category %></div>
+        <h3><a href="/products/<%= product.id %>"><%= product.name %></a></h3>
+        <p class="price"><%= formatRupiah(product.price) %></p>
+        <p class="desc"><%= product.description %></p>
+        <div class="card-footer">
+          <span class="stock">Stok: <%= product.stock %></span>
+          <form action="/cart/add" method="POST">
+            <input type="hidden" name="productId" value="<%= product.id %>">
+            <input type="hidden" name="quantity" value="1">
+            <button type="submit" class="btn-primary-sm">+ Keranjang</button>
+          </form>
+        </div>
+      </article>
+    <% }) %>
+  <% } %>
+</section>
+
+<%- include('partials/footer') %>

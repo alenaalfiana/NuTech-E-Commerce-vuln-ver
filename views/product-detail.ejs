@@ -1,0 +1,63 @@
+<%- include('partials/header') %>
+
+<div class="breadcrumb"><a href="/products">&larr; Kembali ke Katalog</a></div>
+
+<section class="card detail-box">
+  <div class="card-badge"><%= product.category %></div>
+  <h1><%= product.name %></h1>
+  <p class="price-lg"><%= formatRupiah(product.price) %></p>
+  <p><%= product.description %></p>
+  <p class="stock">Tersedia: <strong><%= product.stock %></strong> unit</p>
+
+  <form action="/cart/add" method="POST" class="inline-form">
+    <input type="hidden" name="productId" value="<%= product.id %>">
+    <label for="quantity">Jumlah:</label>
+    <input id="quantity" type="number" name="quantity" value="1" min="1" max="99">
+    <button type="submit" class="btn-primary">Tambah ke Keranjang</button>
+  </form>
+</section>
+
+<section class="reviews-section">
+  <h2>Ulasan Pelanggan (<%= reviews.length %>)</h2>
+
+  <form action="/products/<%= product.id %>/reviews" method="POST" class="card form-box">
+    <h3>Tulis Ulasan</h3>
+    <div class="form-group">
+      <label for="reviewer_name">Nama</label>
+      <input id="reviewer_name" type="text" name="reviewer_name" value="<%= currentUser ? currentUser.name : '' %>" placeholder="Nama Anda">
+    </div>
+    <div class="form-group">
+      <label for="rating">Rating (1-5)</label>
+      <select id="rating" name="rating">
+        <option value="5">5 - Sangat Bagus</option>
+        <option value="4">4 - Bagus</option>
+        <option value="3">3 - Cukup</option>
+        <option value="2">2 - Kurang</option>
+        <option value="1">1 - Buruk</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="comment">Komentar</label>
+      <textarea id="comment" name="comment" rows="3" required placeholder="Bagikan pengalaman Anda..."></textarea>
+    </div>
+    <button type="submit" class="btn-primary">Kirim Ulasan</button>
+  </form>
+
+  <div class="review-list">
+    <% if (reviews.length === 0) { %>
+      <p class="muted">Belum ada ulasan untuk produk ini.</p>
+    <% } else { %>
+      <% reviews.forEach(function(review) { %>
+        <div class="card review-item">
+          <div class="review-header">
+            <strong><%- review.reviewer_name %></strong>
+            <span>Rating: <%= review.rating %>/5</span>
+          </div>
+          <p><%- review.comment %></p>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

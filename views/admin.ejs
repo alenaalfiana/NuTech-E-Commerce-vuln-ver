@@ -1,0 +1,103 @@
+<%- include('partials/header') %>
+
+<h1>Panel Admin NuTech Digital</h1>
+
+<section class="card form-box">
+  <h2>Tambah Produk Baru</h2>
+  <form action="/admin/products" method="POST" class="grid-form">
+    <div class="form-group">
+      <label for="name">Nama Produk</label>
+      <input id="name" type="text" name="name" required>
+    </div>
+    <div class="form-group">
+      <label for="category">Kategori</label>
+      <input id="category" type="text" name="category" required>
+    </div>
+    <div class="form-group">
+      <label for="price">Harga (Rp)</label>
+      <input id="price" type="number" name="price" min="0" required>
+    </div>
+    <div class="form-group">
+      <label for="stock">Stok</label>
+      <input id="stock" type="number" name="stock" min="0" value="10">
+    </div>
+    <div class="form-group full-span">
+      <label for="description">Deskripsi</label>
+      <textarea id="description" name="description" rows="2"></textarea>
+    </div>
+    <button type="submit" class="btn-primary">Simpan Produk</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Manajemen Produk</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nama</th>
+        <th>Kategori</th>
+        <th>Harga</th>
+        <th>Stok</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% products.forEach(function(product) { %>
+        <tr>
+          <td><%= product.id %></td>
+          <td><%= product.name %></td>
+          <td><%= product.category %></td>
+          <td><%= formatRupiah(product.price) %></td>
+          <td><%= product.stock %></td>
+          <td>
+            <form action="/admin/products/<%= product.id %>/delete" method="POST">
+              <button type="submit" class="btn-danger-sm">Hapus</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Semua Pesanan</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Penerima</th>
+        <th>Email</th>
+        <th>Total</th>
+        <th>Status</th>
+        <th>Ubah Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% orders.forEach(function(order) { %>
+        <tr>
+          <td>#<%= order.id %></td>
+          <td><%= order.recipient_name %></td>
+          <td><%= order.customer_email || '-' %></td>
+          <td><%= formatRupiah(order.total_amount) %></td>
+          <td><span class="status-badge"><%= order.status %></span></td>
+          <td>
+            <form action="/admin/orders/<%= order.id %>/status" method="POST" class="inline-form">
+              <select name="status">
+                <option value="pending" <%= order.status === 'pending' ? 'selected' : '' %>>pending</option>
+                <option value="paid" <%= order.status === 'paid' ? 'selected' : '' %>>paid</option>
+                <option value="shipped" <%= order.status === 'shipped' ? 'selected' : '' %>>shipped</option>
+                <option value="completed" <%= order.status === 'completed' ? 'selected' : '' %>>completed</option>
+                <option value="cancelled" <%= order.status === 'cancelled' ? 'selected' : '' %>>cancelled</option>
+              </select>
+              <button type="submit" class="btn-secondary-sm">Update</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<%- include('partials/footer') %>

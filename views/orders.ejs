@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+
+<h1>Riwayat Pesanan Saya</h1>
+
+<% if (orders.length === 0) { %>
+  <div class="card empty-state">
+    <p>Anda belum memiliki pesanan.</p>
+    <a href="/products" class="btn-primary">Belanja Sekarang</a>
+  </div>
+<% } else { %>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID Pesanan</th>
+        <th>Penerima</th>
+        <th>Total</th>
+        <th>Status</th>
+        <th>Tanggal</th>
+        <th>Detail</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% orders.forEach(function(order) { %>
+        <tr>
+          <td>#<%= order.id %></td>
+          <td><%= order.recipient_name %></td>
+          <td><%= formatRupiah(order.total_amount) %></td>
+          <td><span class="status-badge"><%= order.status %></span></td>
+          <td><%= new Date(order.created_at).toLocaleString('id-ID') %></td>
+          <td><a href="/orders/<%= order.id %>" class="btn-secondary-sm">Lihat</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+<% } %>
+
+<%- include('partials/footer') %>

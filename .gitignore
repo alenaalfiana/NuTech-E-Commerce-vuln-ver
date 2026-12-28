@@ -1,0 +1,38 @@
+# Credential
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+.vault_pass*
+vault_password*
+secrets/
+
+# Dependensi
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Hasil build dan test
+coverage/
+.nyc_output/
+dist/
+build/
+.scannerwork/
+*.zip
+*.tgz
+*.tar.gz
+
+# Log dan file editor
+*.log
+logs/
+*.retry
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

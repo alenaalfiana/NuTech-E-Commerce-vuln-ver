@@ -1,0 +1,40 @@
+﻿node : PASS tests/utils.test.js
+At line:1 char:208
++ ... } catch {}; node ./node_modules/jest/bin/jest.js --coverage --no-colo ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/utils.test.js:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+PASS tests/admin_system.test.js (5.491 s)
+PASS tests/products.test.js (5.529 s)
+PASS tests/cart_orders.test.js (5.622 s)
+PASS tests/auth.test.js (6.333 s)
+------------------|---------|----------|---------|---------|-------------------
+File              | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+------------------|---------|----------|---------|---------|-------------------
+All files         |   92.72 |    82.97 |   93.47 |    93.8 |                   
+ src              |     100 |    83.33 |     100 |     100 |                   
+  app.js          |     100 |    83.33 |     100 |     100 | 52,55             
+ src/config       |   95.65 |    92.85 |      75 |   95.65 |                   
+  db.js           |   85.71 |      100 |      50 |   85.71 | 24                
+  metrics.js      |     100 |       75 |     100 |     100 | 37                
+ src/middleware   |     100 |      100 |     100 |     100 |                   
+  auth.js         |     100 |      100 |     100 |     100 |                   
+  errorHandler.js |     100 |      100 |     100 |     100 |                   
+ src/routes       |   90.37 |    80.21 |    93.1 |   91.84 |                   
+  admin.js        |    82.5 |    84.61 |     100 |    82.5 | 34,42-44,62,72,90 
+  auth.js         |    91.3 |    78.94 |     100 |   95.45 | 96,106            
+  cart.js         |    90.9 |       80 |      80 |   93.54 | 51,63,76,155      
+  orders.js       |    92.3 |      100 |     100 |    92.3 | 27,74             
+  products.js     |   93.47 |       75 |     100 |   93.47 | 43,85,119         
+  system.js       |   93.33 |      100 |     100 |   93.33 | 33                
+ src/utils        |     100 |       70 |     100 |     100 |                   
+  crypto.js       |     100 |      100 |     100 |     100 |                   
+  format.js       |     100 |       70 |     100 |     100 | 24-27             
+------------------|---------|----------|---------|---------|-------------------
+
+Test Suites: 5 passed, 5 total
+Tests:       31 passed, 31 total
+Snapshots:   0 total
+Time:        9.229 s, estimated 11 s
+Ran all test suites.

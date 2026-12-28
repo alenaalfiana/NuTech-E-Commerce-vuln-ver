@@ -76,6 +76,83 @@ describe('Rute Admin (Broken Access Control), Sistem & Error Handler', () => {
     expect(badStatus.status).toBe(400);
   });
 
+  test('Endpoint POST /admin/* redirect ke /login jika belum autentikasi', async () => {
+    const addRes = await request(app).post('/admin/products').type('form').send({});
+    expect(addRes.status).toBe(302);
+    expect(addRes.headers.location).toBe('/login');
+
+    const delRes = await request(app).post('/admin/products/1/delete');
+    expect(delRes.status).toBe(302);
+    expect(delRes.headers.location).toBe('/login');
+
+    const statusRes = await request(app)
+      .post('/admin/orders/1/status')
+      .type('form')
+      .send({ status: 'paid' });
+    expect(statusRes.status).toBe(302);
+    expect(statusRes.headers.location).toBe('/login');
+  });
+
+  test('POST /admin/products mengembalikan 400 jika field wajib kosong dan memakai default untuk field opsional', async () => {
+    const agent = request.agent(app);
+    db.query.mockResolvedValueOnce({
+      rows: [{ id: 1, name: 'Admin', email: 'admin@nutech.local', role: 'admin' }]
+    });
+    await agent.post('/login').type('form').send({ email: 'admin@nutech.local', password: 'x' });
+
+    const invalidRes = await agent
+      .post('/admin/products')
+      .type('form')
+      .send({ name: 'Mouse' });
+    expect(invalidRes.status).toBe(400);
+    expect(invalidRes.text).toContain('wajib diisi');
+
+    db.query.mockResolvedValueOnce({ rows: [] });
+    const validRes = await agent
+      .post('/admin/products')
+      .type('form')
+      .send({ name: '  Kabel LAN  ', category: '  Jaringan  ', price: '50000' });
+    expect(validRes.status).toBe(302);
+    expect(db.query).toHaveBeenLastCalledWith(
+      expect.stringContaining('INSERT INTO products'),
+      ['Kabel LAN', 'Jaringan', 50000, 0, 'Produk teknologi NuTech Digital.', '/images/placeholder.svg']
+    );
+  });
+
+  test('Rute admin meneruskan error database ke error handler (500)', async () => {
+    const agent = request.agent(app);
+    db.query.mockResolvedValueOnce({
+      rows: [{ id: 1, name: 'Admin', email: 'admin@nutech.local', role: 'admin' }]
+    });
+    await agent.post('/login').type('form').send({ email: 'admin@nutech.local', password: 'x' });
+
+    db.query.mockRejectedValueOnce(new Error('admin list error'));
+    const getErr = await agent.get('/admin');
+    expect(getErr.status).toBe(500);
+    expect(getErr.text).toContain('admin list error');
+
+    db.query.mockRejectedValueOnce(new Error('insert product error'));
+    const postProdErr = await agent
+      .post('/admin/products')
+      .type('form')
+      .send({ name: 'Monitor', category: 'Monitor', price: '2000000' });
+    expect(postProdErr.status).toBe(500);
+    expect(postProdErr.text).toContain('insert product error');
+
+    db.query.mockRejectedValueOnce(new Error('delete product error'));
+    const delErr = await agent.post('/admin/products/1/delete');
+    expect(delErr.status).toBe(500);
+    expect(delErr.text).toContain('delete product error');
+
+    db.query.mockRejectedValueOnce(new Error('update order error'));
+    const statusErr = await agent
+      .post('/admin/orders/10/status')
+      .type('form')
+      .send({ status: 'completed' });
+    expect(statusErr.status).toBe(500);
+    expect(statusErr.text).toContain('update order error');
+  });
+
   test('GET /health mengembalikan 200 saat DB terhubung dan 503 saat DB error', async () => {
     db.query.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] });
     const okRes = await request(app).get('/health');

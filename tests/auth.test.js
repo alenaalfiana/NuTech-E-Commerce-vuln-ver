@@ -31,9 +31,16 @@ describe('Rute Autentikasi (Register, Login, Logout)', () => {
     const res = await request(app).post('/register').type('form').send({ name: '', email: '' });
     expect(res.status).toBe(400);
     expect(res.text).toContain('wajib diisi');
+
+    const missingPassRes = await request(app)
+      .post('/register')
+      .type('form')
+      .send({ name: 'Budi', email: 'budi@nutech.local' });
+    expect(missingPassRes.status).toBe(400);
+    expect(missingPassRes.text).toContain('wajib diisi');
   });
 
-  test('POST /register berhasil membuat user baru dan redirect ke /products', async () => {
+  test('POST /register berhasil membuat user baru, trim input, dan redirect ke /products', async () => {
     db.query.mockResolvedValueOnce({
       rows: [{ id: 10, name: 'Siti', email: 'siti@nutech.local', role: 'customer' }]
     });
@@ -41,12 +48,15 @@ describe('Rute Autentikasi (Register, Login, Logout)', () => {
     const res = await request(app)
       .post('/register')
       .type('form')
-      .send({ name: 'Siti', email: 'siti@nutech.local', password: 'dummy-password' });
+      .send({ name: '  Siti  ', email: '  siti@nutech.local  ', password: 'dummy-password' });
 
     expect(res.status).toBe(302);
     expect(res.headers.location).toBe('/products');
+    expect(res.headers['set-cookie']).toBeDefined();
     expect(db.query).toHaveBeenCalledTimes(1);
     const [, params] = db.query.mock.calls[0];
+    expect(params[0]).toBe('Siti');
+    expect(params[1]).toBe('siti@nutech.local');
     expect(params[2]).toMatch(/^[a-f0-9]{32}$/);
   });
 
@@ -62,6 +72,38 @@ describe('Rute Autentikasi (Register, Login, Logout)', () => {
 
     expect(res.status).toBe(409);
     expect(res.text).toContain('Email sudah terdaftar');
+  });
+
+  test('POST /register meneruskan error database lain ke error handler (500)', async () => {
+    db.query.mockRejectedValueOnce(new Error('db insert failure'));
+
+    const res = await request(app)
+      .post('/register')
+      .type('form')
+      .send({ name: 'Siti', email: 'siti@nutech.local', password: 'dummy-password' });
+
+    expect(res.status).toBe(500);
+    expect(res.text).toContain('db insert failure');
+  });
+
+  test('POST /login berhasil dengan kredensial valid dan menyimpan session user', async () => {
+    const agent = request.agent(app);
+    db.query.mockResolvedValueOnce({
+      rows: [{ id: 2, name: 'Budi', email: 'budi@nutech.local', role: 'customer' }]
+    });
+
+    const res = await agent
+      .post('/login')
+      .type('form')
+      .send({ email: 'budi@nutech.local', password: 'dummy-password' });
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('/products');
+
+    db.query.mockResolvedValueOnce({ rows: [] });
+    const catalogRes = await agent.get('/products');
+    expect(catalogRes.status).toBe(200);
+    expect(catalogRes.text).toContain('Budi (customer)');
   });
 
   test('POST /login berhasil dan mendukung query SQL yang rentan SQLi (simulasi)', async () => {
@@ -80,8 +122,8 @@ describe('Rute Autentikasi (Register, Login, Logout)', () => {
     expect(executedSql).toContain("' OR '1'='1' -- ");
   });
 
-  test('POST /login mengembalikan 401 jika kredensial tidak cocok', async () => {
-    db.query.mockResolvedValueOnce({ rows: [] });
+  test('POST /login mengembalikan 401 jika kredensial tidak cocok atau field kosong', async () => {
+    db.query.mockResolvedValue({ rows: [] });
 
     const res = await request(app)
       .post('/login')
@@ -90,12 +132,37 @@ describe('Rute Autentikasi (Register, Login, Logout)', () => {
 
     expect(res.status).toBe(401);
     expect(res.text).toContain('Email atau password salah');
+
+    const emptyRes = await request(app).post('/login').type('form').send({});
+    expect(emptyRes.status).toBe(401);
   });
 
-  test('GET /logout dan POST /logout mengarahkan ke /login', async () => {
-    const getRes = await request(app).get('/logout');
+  test('POST /login meneruskan error database SQL ke error handler (500)', async () => {
+    db.query.mockRejectedValueOnce(new Error('syntax error at or near'));
+
+    const res = await request(app)
+      .post('/login')
+      .type('form')
+      .send({ email: "'", password: 'x' });
+
+    expect(res.status).toBe(500);
+    expect(res.text).toContain('syntax error at or near');
+  });
+
+  test('GET /logout dan POST /logout mengakhiri sesi aktif dan mengarahkan ke /login', async () => {
+    const agent = request.agent(app);
+    db.query.mockResolvedValueOnce({
+      rows: [{ id: 2, name: 'Budi', email: 'budi@nutech.local', role: 'customer' }]
+    });
+    await agent.post('/login').type('form').send({ email: 'budi@nutech.local', password: 'x' });
+
+    const getRes = await agent.get('/logout');
     expect(getRes.status).toBe(302);
     expect(getRes.headers.location).toBe('/login');
+
+    db.query.mockResolvedValueOnce({ rows: [] });
+    const afterLogout = await agent.get('/products');
+    expect(afterLogout.text).not.toContain('Budi (customer)');
 
     const postRes = await request(app).post('/logout');
     expect(postRes.status).toBe(302);

@@ -1,0 +1,35 @@
+﻿docker :  Container nutech-db Recreate 
+At line:1 char:122
++ ...  $OutputEncoding } catch {}; docker compose up -d --wait 2>&1 | Out-F ...
++                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container nutech-db Recreate :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container nutech-db Recreated 
+ Container nutech-app Recreate 
+ Container nutech-app Recreated 
+ Container nutech-prometheus Recreate 
+ Container nutech-prometheus Recreated 
+ Container nutech-db Starting 
+ Container nutech-db Started 
+ Container nutech-db Waiting 
+ Container nutech-db Healthy 
+ Container nutech-app Starting 
+ Container nutech-app Started 
+ Container nutech-app Waiting 
+ Container nutech-app Healthy 
+ Container nutech-prometheus Starting 
+ Container nutech-prometheus Started 
+ Container nutech-app Waiting 
+ Container nutech-prometheus Waiting 
+ Container nutech-db Waiting 
+ Container nutech-app Healthy 
+ Container nutech-db Healthy 
+ Container nutech-prometheus Healthy 
+NAME                IMAGE                     COMMAND                  SERVICE      CREATED          STATUS                    PORTS
+nutech-app          nutech-digital:latest     "docker-entrypoint.s…"   app          25 seconds ago   Up 12 seconds (healthy)   127.0.0.1:3001->3000/tcp
+nutech-db           postgres:16-alpine        "docker-entrypoint.s…"   db           25 seconds ago   Up 22 seconds (healthy)   127.0.0.1:5433->5432/tcp
+nutech-prometheus   prom/prometheus:v2.55.1   "/bin/prometheus --c…"   prometheus   24 seconds ago   Up 6 seconds (healthy)    127.0.0.1:9091->9090/tcp
+{"status":"ok","service":"nutech-digital","database":"connected","uptime":11,"timestamp":"2026-12-28T04:22:24.454Z"}
+
+{"status":"success","data":{"activeTargets":[{"discoveredLabels":{"__address__":"app:3000","__metrics_path__":"/metrics","__scheme__":"http","__scrape_interval__":"15s","__scrape_timeout__":"10s","job":"nutech-app"},"labels":{"instance":"app:3000","job":"nutech-app"},"scrapePool":"nutech-app","scrapeUrl":"http://app:3000/metrics","globalUrl":"http://app:3000/metrics","lastError":"","lastScrape":"0001-01-01T00:00:00Z","lastScrapeDuration":0,"health":"unknown","scrapeInterval":"15s","scrapeTimeout":"10s"},{"discoveredLabels":{"__address__":"localhost:9090","__metrics_path__":"/metrics","__scheme__":"http","__scrape_interval__":"15s","__scrape_timeout__":"10s","job":"prometheus"},"labels":{"instance":"localhost:9090","job":"prometheus"},"scrapePool":"prometheus","scrapeUrl":"http://localhost:9090/metrics","globalUrl":"http://8f66bd969213:9090/metrics","lastError":"","lastScrape":"0001-01-01T00:00:00Z","lastScrapeDuration":0,"health":"unknown","scrapeInterval":"15s","scrapeTimeout":"10s"}],"droppedTargets":[],"droppedTargetCounts":{"nutech-app":0,"prometheus":0}}}

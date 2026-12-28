@@ -83,6 +83,27 @@ services:
     networks:
       - nutech-network
 
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: nutech-nginx
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${NGINX_EXTERNAL_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_logs:/var/log/nginx
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx_health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - nutech-network
+
 networks:
   nutech-network:
     name: nutech-network
@@ -93,3 +114,5 @@ volumes:
     name: nutech-pgdata
   prom_data:
     name: nutech-prom-data
+  nginx_logs:
+    name: nutech-nginx-logs

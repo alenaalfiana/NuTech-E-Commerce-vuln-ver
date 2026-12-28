@@ -67,3 +67,12 @@ Simpan ke folder `docs/evidence/jenkins/` dengan nama berikut:
 4. `09-discord-notification.png` — Notifikasi Discord yang terkirim dari Jenkins.
 5. `10-manual-approval.png` — Dialog approval manual untuk deploy Production.
 6. `11-github-webhook-delivery.png` — Halaman Recent Deliveries GitHub Webhook (`200 OK`).
+
+---
+
+## Perbaikan (`feature/jenkins-fix`) — `ci: lewati stage deploy jika belum ada playbook dan perbaiki payload Discord`
+- **File diubah:** `Jenkinsfile`, `docs/evidence/jenkins/LANGKAH.md`
+- **Ringkasan perbaikan:**
+  1. Menambahkan kondisi `when { expression { fileExists(env.ANSIBLE_PLAYBOOK) ... } }` pada stage `Deploy Staging`, `Health Check`, `Approval Manual Production`, dan `Deploy Production` agar dilewati dengan pesan log `[SKIP - BELUM TERUJI]` saat `ansible/deploy.yml` belum ada (tidak dibuat seolah deploy berhasil), serta memperbarui `post { success }` untuk melaporkan status `(DEPLOY BELUM TERUJI)`.
+  2. Memperbaiki fungsi `notifyDiscord`: menghilangkan `printf` yang sebelumnya mengubah `\n` menjadi literal newline tidak valid di JSON (penyebab HTTP 400 Discord), serta meng-escape `\`, `"`, `\r`, `\n`, dan `\t` dengan benar menjadi `\\n` dsb. sebelum dikirim via `DISCORD_PAYLOAD`.
+- **Bukti terminal:** [`docs/evidence/jenkins/06-jenkins-fix-verify.txt`](06-jenkins-fix-verify.txt)

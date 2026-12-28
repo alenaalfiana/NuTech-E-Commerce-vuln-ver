@@ -1,16 +1,19 @@
 def notifyDiscord(String statusLabel, String stageName, String details) {
     try {
         withCredentials([string(credentialsId: 'discord-webhook-url', variable: 'DISCORD_WEBHOOK_URL')]) {
-            withEnv([
-                "NOTIFY_STATUS=${statusLabel}",
-                "NOTIFY_STAGE=${stageName}",
-                "NOTIFY_DETAILS=${details}"
-            ]) {
-                sh '''
-                    PAYLOAD=$(printf '{"content":"**[NuTech Digital CI/CD]** %s | Job: `%s` #%s | Branch: `%s` | Stage: `%s`\\n%s\\nLog: %s"}' \
-                      "$NOTIFY_STATUS" "$JOB_NAME" "$BUILD_NUMBER" "${BRANCH_NAME:-${GIT_BRANCH:-unknown}}" "$NOTIFY_STAGE" "$NOTIFY_DETAILS" "$BUILD_URL")
-                    curl -fsS -H "Content-Type: application/json" -d "$PAYLOAD" "$DISCORD_WEBHOOK_URL"
-                '''
+            def branchName = env.BRANCH_NAME ?: env.GIT_BRANCH ?: 'unknown'
+            def buildUrl = env.BUILD_URL ?: 'N/A'
+            def rawText = "**[NuTech Digital CI/CD]** ${statusLabel} | Job: `${env.JOB_NAME}` #${env.BUILD_NUMBER} | Branch: `${branchName}` | Stage: `${stageName}`\n${details}\nLog: ${buildUrl}"
+            def escapedText = rawText
+                .replace('\\', '\\\\')
+                .replace('"', '\\"')
+                .replace('\r', '')
+                .replace('\n', '\\n')
+                .replace('\t', '\\t')
+            def jsonPayload = "{\"content\":\"${escapedText}\"}"
+
+            withEnv(["DISCORD_PAYLOAD=${jsonPayload}"]) {
+                sh 'curl -fsS -H "Content-Type: application/json" -d "$DISCORD_PAYLOAD" "$DISCORD_WEBHOOK_URL"'
             }
         }
     } catch (Exception e) {
@@ -100,15 +103,20 @@ pipeline {
         }
 
         // CATATAN: Stage deploy & rollback berikut BELUM TERUJI karena ansible/deploy.yml
-        // baru akan dibuat pada tahap Ansible. Pipeline sengaja mengecek keberadaan playbook
-        // dan gagal jika file belum ada (tidak dipalsukan seolah berhasil).
+        // baru akan dibuat pada tahap Ansible. Jika ansible/deploy.yml belum ada,
+        // keempat stage berikut dilewati (when) agar tidak dibuat seolah deploy berhasil.
         stage('Deploy Staging') {
+            when {
+                expression {
+                    def exists = fileExists(env.ANSIBLE_PLAYBOOK)
+                    if (!exists) {
+                        echo "[SKIP - BELUM TERUJI] Deploy Staging dilewati karena ${env.ANSIBLE_PLAYBOOK} belum tersedia."
+                    }
+                    return exists
+                }
+            }
             steps {
                 sh '''
-                    if [ ! -f "$ANSIBLE_PLAYBOOK" ]; then
-                        echo "[ERROR] $ANSIBLE_PLAYBOOK belum tersedia (tahap Ansible belum dibuat)."
-                        exit 1
-                    fi
                     ansible-playbook -i ansible/inventory/staging.ini "$ANSIBLE_PLAYBOOK" \
                       --extra-vars "app_version=${BUILD_NUMBER} deploy_env=staging"
                 '''
@@ -116,13 +124,22 @@ pipeline {
             post {
                 failure {
                     script {
-                        notifyDiscord('FAILED', 'Deploy Staging', 'Deploy ke Staging gagal atau ansible/deploy.yml belum tersedia (belum teruji).')
+                        notifyDiscord('FAILED', 'Deploy Staging', 'Deploy ke Staging gagal.')
                     }
                 }
             }
         }
 
         stage('Health Check') {
+            when {
+                expression {
+                    def exists = fileExists(env.ANSIBLE_PLAYBOOK)
+                    if (!exists) {
+                        echo "[SKIP - BELUM TERUJI] Health Check Staging dilewati karena ${env.ANSIBLE_PLAYBOOK} belum tersedia."
+                    }
+                    return exists
+                }
+            }
             steps {
                 sh '''
                     echo "[healthcheck] Memeriksa $STAGING_URL (3x percobaan, jeda 30 detik)..."
@@ -150,6 +167,15 @@ pipeline {
         }
 
         stage('Approval Manual Production') {
+            when {
+                expression {
+                    def exists = fileExists(env.ANSIBLE_PLAYBOOK)
+                    if (!exists) {
+                        echo "[SKIP - BELUM TERUJI] Approval Manual Production dilewati karena ${env.ANSIBLE_PLAYBOOK} belum tersedia."
+                    }
+                    return exists
+                }
+            }
             steps {
                 timeout(time: 15, unit: 'MINUTES') {
                     input message: 'Setujui deploy ke Production?',
@@ -168,15 +194,20 @@ pipeline {
         }
 
         stage('Deploy Production') {
+            when {
+                expression {
+                    def exists = fileExists(env.ANSIBLE_PLAYBOOK)
+                    if (!exists) {
+                        echo "[SKIP - BELUM TERUJI] Deploy Production & Rollback dilewati karena ${env.ANSIBLE_PLAYBOOK} belum tersedia."
+                    }
+                    return exists
+                }
+            }
             steps {
                 script {
                     try {
                         withCredentials([file(credentialsId: 'ansible-vault-password', variable: 'VAULT_PASS_FILE')]) {
                             sh '''
-                                if [ ! -f "$ANSIBLE_PLAYBOOK" ]; then
-                                    echo "[ERROR] $ANSIBLE_PLAYBOOK belum tersedia (tahap Ansible belum dibuat)."
-                                    exit 1
-                                fi
                                 ansible-playbook -i ansible/inventory/production.ini "$ANSIBLE_PLAYBOOK" \
                                   --vault-password-file "$VAULT_PASS_FILE" \
                                   --extra-vars "app_version=${BUILD_NUMBER} deploy_env=production"
@@ -187,10 +218,6 @@ pipeline {
                         notifyDiscord('ROLLBACK', 'Deploy Production', 'Deploy Production gagal, memicu rollback otomatis.')
                         withCredentials([file(credentialsId: 'ansible-vault-password', variable: 'VAULT_PASS_FILE')]) {
                             sh '''
-                                if [ ! -f "$ANSIBLE_PLAYBOOK" ]; then
-                                    echo "[ERROR] Rollback tidak dapat dijalankan: $ANSIBLE_PLAYBOOK belum tersedia."
-                                    exit 1
-                                fi
                                 ansible-playbook -i ansible/inventory/production.ini "$ANSIBLE_PLAYBOOK" \
                                   --vault-password-file "$VAULT_PASS_FILE" \
                                   --tags rollback \
@@ -204,7 +231,7 @@ pipeline {
             post {
                 failure {
                     script {
-                        notifyDiscord('FAILED', 'Deploy Production', 'Deploy ke Production gagal (tahap Ansible belum dibuat / belum teruji).')
+                        notifyDiscord('FAILED', 'Deploy Production', 'Deploy ke Production gagal.')
                     }
                 }
             }
@@ -214,7 +241,12 @@ pipeline {
     post {
         success {
             script {
-                notifyDiscord('SUCCESS', 'Pipeline Complete', 'Seluruh stage pipeline berhasil dijalankan.')
+                if (!fileExists(env.ANSIBLE_PLAYBOOK)) {
+                    echo "[INFO] ${env.ANSIBLE_PLAYBOOK} belum tersedia: stage Deploy Staging, Health Check, Approval, dan Deploy Production dilewati (BELUM TERUJI)."
+                    notifyDiscord('SUCCESS (DEPLOY BELUM TERUJI)', 'Archive', 'Build, Unit Test, dan Archive berhasil. Stage Deploy/Health Check/Approval/Deploy Production dilewati karena ansible/deploy.yml belum ada (belum teruji).')
+                } else {
+                    notifyDiscord('SUCCESS', 'Pipeline Complete', 'Seluruh stage pipeline berhasil dijalankan.')
+                }
             }
         }
         failure {

@@ -85,9 +85,29 @@ pipeline {
             }
         }
 
-        // Placeholder untuk integrasi SonarQube + Quality Gate pada tahap berikutnya:
-        // stage('SonarQube Analysis') { ... }
-        // stage('Quality Gate') { ... }
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('sonarqube') {
+                        sh "\"${scannerHome}/bin/sonar-scanner\""
+                    }
+                }
+            }
+            post {
+                failure {
+                    script {
+                        notifyDiscord(
+                            'FAILED',
+                            'SonarQube Analysis',
+                            'Analisis kode oleh SonarQube gagal.'
+                        )
+                    }
+                }
+            }
+        }
+
 
         stage('Archive') {
             steps {

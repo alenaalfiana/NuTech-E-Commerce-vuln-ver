@@ -1,0 +1,22 @@
+﻿NAME                IMAGE                     COMMAND                  SERVICE      CREATED          STATUS                        PORTS
+nutech-app          nutech-digital:latest     "docker-entrypoint.s…"   app          2 minutes ago    Up About a minute (healthy)   127.0.0.1:3001->3000/tcp
+nutech-db           postgres:16-alpine        "docker-entrypoint.s…"   db           2 minutes ago    Up 2 minutes (healthy)        127.0.0.1:5433->5432/tcp
+nutech-nginx        nginx:1.27-alpine         "/docker-entrypoint.…"   nginx        37 seconds ago   Up 35 seconds (healthy)       127.0.0.1:8080->80/tcp
+nutech-prometheus   prom/prometheus:v2.55.1   "/bin/prometheus --c…"   prometheus   2 minutes ago    Up About a minute (healthy)   127.0.0.1:9091->9090/tcp
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Mon, 28 Dec 2026 04:24:08 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 5394
+Connection: keep-alive
+X-Powered-By: Express
+ETag: W/"1512-0DtiGgbY/RSF5/yI/le6Zu5tKuM"
+
+{"status":"ok","service":"nutech-digital","database":"connected","uptime":115,"timestamp":"2026-12-28T04:24:08.225Z"}
+
+/docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+/docker-entrypoint.sh: Configuration complete; ready for start up
+172.23.0.1 - - [28/Dec/2026:04:24:08 +0000] "HEAD /products HTTP/1.1" 200 0 "-" "curl/8.23.0" rt=0.016 uct="0.001" uht="0.017" urt="0.017"
+172.23.0.1 - - [28/Dec/2026:04:24:08 +0000] "GET /health HTTP/1.1" 200 117 "-" "curl/8.23.0" rt=0.006 uct="0.001" uht="0.007" urt="0.007"

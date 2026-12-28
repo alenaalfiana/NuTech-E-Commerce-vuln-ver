@@ -1,0 +1,123 @@
+﻿docker : #0 building with "desktop-linux" instance using docker driver
+At line:1 char:122
++ ... ding } catch {}; docker build -t nutech-digital:latest . 2>&1 | Out-F ...
++                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (#0 building wit...g docker driver:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.11kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/node:20-alpine
+#2 DONE 1.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 200B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [builder 1/8] FROM 
+docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#5 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 
+0.0s done
+#5 DONE 0.1s
+
+#6 [builder 2/8] WORKDIR /app
+#6 CACHED
+
+#4 [internal] load build context
+#4 transferring context: 1.43kB 0.0s done
+#4 DONE 0.1s
+
+#7 [builder 5/8] COPY src ./src
+#7 CACHED
+
+#8 [builder 7/8] COPY public ./public
+#8 CACHED
+
+#9 [builder 3/8] COPY package.json package-lock.json ./
+#9 CACHED
+
+#10 [builder 4/8] RUN npm ci
+#10 CACHED
+
+#11 [builder 6/8] COPY views ./views
+#11 CACHED
+
+#12 [builder 8/8] RUN npm run build
+#12 CACHED
+
+#13 [production 3/7] RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+#13 DONE 0.6s
+
+#14 [production 4/7] COPY --from=builder --chown=appuser:appgroup /app/dist ./dist
+#14 DONE 0.1s
+
+#15 [production 5/7] COPY --from=builder --chown=appuser:appgroup /app/views ./views
+#15 DONE 0.1s
+
+#16 [production 6/7] COPY --from=builder --chown=appuser:appgroup /app/public ./public
+#16 DONE 0.1s
+
+#17 [production 7/7] COPY --from=builder --chown=appuser:appgroup /app/package.json ./package.json
+#17 DONE 0.1s
+
+#18 exporting to image
+#18 exporting layers
+#18 exporting layers 0.4s done
+#18 exporting manifest sha256:3d64feec12200cbeb618b99ed286baf2326515e6d4ef801c3c81332ac912b73f 0.0s done
+#18 exporting config sha256:924791d739080d7c6b762c19f586f8ccc9450ae67e4c4fa23143e1fc48af6572 0.0s done
+#18 exporting attestation manifest sha256:52e7292d6ec74b1eb0eab73a0efbc75c3e29869a39f6cedb20b079fe9b506732
+#18 exporting attestation manifest sha256:52e7292d6ec74b1eb0eab73a0efbc75c3e29869a39f6cedb20b079fe9b506732 0.0s done
+#18 exporting manifest list sha256:00f6e1deaff7a1b65b83f0d9fd4e0335c2b7c20dd0a362978a7382afbbdde259 0.0s done
+#18 naming to docker.io/library/nutech-digital:latest done
+#18 unpacking to docker.io/library/nutech-digital:latest
+#18 unpacking to docker.io/library/nutech-digital:latest 0.3s done
+#18 DONE 1.0s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/nzxrfp0tyimjkbpea475m688i
+uid=100(appuser) gid=101(appgroup) groups=101(appgroup),101(appgroup)
+node : PASS tests/utils.test.js
+At line:1 char:393
++ ... oding utf8; node ./node_modules/jest/bin/jest.js --coverage --no-colo ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/utils.test.js:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+PASS tests/auth.test.js
+PASS tests/products.test.js
+PASS tests/admin_system.test.js
+PASS tests/cart_orders.test.js
+------------------|---------|----------|---------|---------|-------------------
+File              | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+------------------|---------|----------|---------|---------|-------------------
+All files         |   92.16 |    80.14 |   93.47 |   93.23 |                   
+ src              |     100 |    83.33 |     100 |     100 |                   
+  app.js          |     100 |    83.33 |     100 |     100 | 54,57             
+ src/config       |   95.65 |    92.85 |      75 |   95.65 |                   
+  db.js           |   85.71 |      100 |      50 |   85.71 | 24                
+  metrics.js      |     100 |       75 |     100 |     100 | 37                
+ src/middleware   |     100 |    92.85 |     100 |     100 |                   
+  auth.js         |     100 |      100 |     100 |     100 |                   
+  errorHandler.js |     100 |    83.33 |     100 |     100 | 14                
+ src/routes       |   89.53 |    76.92 |    93.1 |   90.98 |                   
+  admin.js        |    82.5 |    84.61 |     100 |    82.5 | 34,42-44,62,72,90 
+  auth.js         |   86.95 |    63.15 |     100 |    90.9 | 47,90,96,106      
+  cart.js         |    90.9 |       80 |      80 |   93.54 | 51,63,76,155      
+  orders.js       |    92.3 |      100 |     100 |    92.3 | 27,74             
+  products.js     |   93.47 |       75 |     100 |   93.47 | 43,85,119         
+  system.js       |   93.33 |      100 |     100 |   93.33 | 33                
+ src/utils        |     100 |       70 |     100 |     100 |                   
+  crypto.js       |     100 |      100 |     100 |     100 |                   
+  format.js       |     100 |       70 |     100 |     100 | 24-27             
+------------------|---------|----------|---------|---------|-------------------
+
+Test Suites: 5 passed, 5 total
+Tests:       28 passed, 28 total
+Snapshots:   0 total
+Time:        6.97 s, estimated 9 s
+Ran all test suites.

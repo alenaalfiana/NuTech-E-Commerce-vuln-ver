@@ -154,4 +154,48 @@ describe('Rute Keranjang, Checkout & Pesanan (termasuk IDOR)', () => {
     const notFound = await agent.get('/orders/999');
     expect(notFound.status).toBe(404);
   });
+
+  test('GET /orders dan GET /orders/:id redirect ke /login jika belum autentikasi', async () => {
+    const listRes = await request(app).get('/orders');
+    expect(listRes.status).toBe(302);
+    expect(listRes.headers.location).toBe('/login');
+
+    const detailRes = await request(app).get('/orders/1');
+    expect(detailRes.status).toBe(302);
+    expect(detailRes.headers.location).toBe('/login');
+  });
+
+  test('GET /orders menampilkan pesan kosong bila belum ada pesanan', async () => {
+    const agent = request.agent(app);
+    db.query.mockResolvedValueOnce({
+      rows: [{ id: 3, name: 'Sari', email: 'sari@nutech.local', role: 'customer' }]
+    });
+    await agent.post('/login').type('form').send({ email: 'sari@nutech.local', password: 'x' });
+
+    db.query.mockResolvedValueOnce({ rows: [] });
+    const res = await agent.get('/orders');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('Anda belum memiliki pesanan');
+  });
+
+  test('GET /orders/:id menolak ID non-positif (400) dan meneruskan error DB pada /orders & /orders/:id (500)', async () => {
+    const agent = request.agent(app);
+    db.query.mockResolvedValueOnce({
+      rows: [{ id: 3, name: 'Sari', email: 'sari@nutech.local', role: 'customer' }]
+    });
+    await agent.post('/login').type('form').send({ email: 'sari@nutech.local', password: 'x' });
+
+    const zeroIdRes = await agent.get('/orders/0');
+    expect(zeroIdRes.status).toBe(400);
+
+    db.query.mockRejectedValueOnce(new Error('orders query failed'));
+    const listErrRes = await agent.get('/orders');
+    expect(listErrRes.status).toBe(500);
+    expect(listErrRes.text).toContain('orders query failed');
+
+    db.query.mockRejectedValueOnce(new Error('order detail query failed'));
+    const detailErrRes = await agent.get('/orders/1');
+    expect(detailErrRes.status).toBe(500);
+    expect(detailErrRes.text).toContain('order detail query failed');
+  });
 });

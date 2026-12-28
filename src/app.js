@@ -1,6 +1,7 @@
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
+const ejs = require('ejs');
 const session = require('express-session');
 const cookieParser = require('cookie-parser');
 
@@ -19,6 +20,7 @@ function createApp() {
   // SENGAJA RENTAN: Security headers (Helmet, CSP, X-Frame-Options, X-Content-Type-Options)
   // tidak dipasang dan header X-Powered-By tetap aktif.
 
+  app.engine('ejs', ejs.__express);
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
   app.set('trust proxy', 1);

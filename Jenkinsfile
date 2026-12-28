@@ -31,8 +31,21 @@ pipeline {
             }
         }
 
+        stage('Unit Test') {
+            steps {
+                // Memakai coverageThreshold 70% di package.json (gagal jika < 70%)
+                sh 'npm run test:ci'
+            }
+        }
+
         // Placeholder untuk integrasi SonarQube + Quality Gate pada tahap berikutnya:
         // stage('SonarQube Analysis') { ... }
         // stage('Quality Gate') { ... }
+
+        stage('Archive') {
+            steps {
+                archiveArtifacts artifacts: 'dist/server.js,views/**,public/**,package.json,package-lock.json,coverage/**', fingerprint: true
+            }
+        }
     }
 }

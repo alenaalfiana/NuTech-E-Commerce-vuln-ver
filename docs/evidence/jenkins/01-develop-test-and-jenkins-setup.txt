@@ -1,0 +1,60 @@
+﻿NAMES            IMAGE                       STATUS          PORTS
+nutech-jenkins   jenkins/jenkins:lts-jdk17   Up 19 seconds   127.0.0.1:50000->50000/tcp, 127.0.0.1:8082->8080/tcp
+
+    
+    
+    <!DOCTYPE html><html lang="en"><head resURL="/static/8e9e8876" data-rooturl="" data-resurl="/static/8e9e8876" data-imagesurl="/static/8e9e8876/images"><title>Starting Jenkins</title><meta name="ROBOTS" content="NOFOLLOW"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/static/8e9e8876/jsbundles/simple-page.css" type="text/css"></head><body><div class="simple-page" role="main"><div class="app-jenkins-booting"><div class="logo"><img src="/static/8e9e8876/images/svgs/logo.svg" alt="Jenkins logo"></div><h1 class="loading"><p class="jenkins-spinner">Jenkins is getting ready to work</h1><p class="restarting">Your browser will reload automatically when Jenkins is ready.</div></div><script src="/static/8e9e8876/scripts/loading.js" type="text/javascript"></script></body></html>
+
+> nutech-digital@1.0.0 build
+> esbuild src/server.js --bundle --platform=node --target=node20 --external:pg-native --outfile=dist/server.js
+
+node.exe : 
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  dist\server.js  1.8mb
+
+Done in 1167ms
+node : PASS tests/utils.test.js
+At line:1 char:709
++ ... oding utf8; node ./node_modules/jest/bin/jest.js --coverage --no-colo ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (PASS tests/utils.test.js:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+PASS tests/products.test.js
+PASS tests/auth.test.js
+PASS tests/admin_system.test.js
+PASS tests/cart_orders.test.js
+------------------|---------|----------|---------|---------|-------------------
+File              | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+------------------|---------|----------|---------|---------|-------------------
+All files         |   95.48 |    84.39 |   93.47 |   96.61 |                   
+ src              |     100 |    83.33 |     100 |     100 |                   
+  app.js          |     100 |    83.33 |     100 |     100 | 54,57             
+ src/config       |   95.65 |    92.85 |      75 |   95.65 |                   
+  db.js           |   85.71 |      100 |      50 |   85.71 | 24                
+  metrics.js      |     100 |       75 |     100 |     100 | 37                
+ src/middleware   |     100 |      100 |     100 |     100 |                   
+  auth.js         |     100 |      100 |     100 |     100 |                   
+  errorHandler.js |     100 |      100 |     100 |     100 |                   
+ src/routes       |   94.14 |    82.41 |    93.1 |    95.7 |                   
+  admin.js        |     100 |      100 |     100 |     100 |                   
+  auth.js         |    91.3 |    78.94 |     100 |   95.45 | 96,106            
+  cart.js         |    90.9 |       80 |      80 |   93.54 | 51,63,76,155      
+  orders.js       |     100 |      100 |     100 |     100 |                   
+  products.js     |   93.47 |       75 |     100 |   93.47 | 43,85,119         
+  system.js       |   93.33 |      100 |     100 |   93.33 | 33                
+ src/utils        |     100 |       70 |     100 |     100 |                   
+  crypto.js       |     100 |      100 |     100 |     100 |                   
+  format.js       |     100 |       70 |     100 |     100 | 24-27             
+------------------|---------|----------|---------|---------|-------------------
+
+Test Suites: 5 passed, 5 total
+Tests:       37 passed, 37 total
+Snapshots:   0 total
+Time:        6.72 s, estimated 7 s
+Ran all test suites.

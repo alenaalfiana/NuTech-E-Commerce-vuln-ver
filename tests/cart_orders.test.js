@@ -97,14 +97,20 @@ describe('Rute Keranjang, Checkout & Pesanan (termasuk IDOR)', () => {
     expect(checkoutRes.headers.location).toBe('/orders/55');
   });
 
-  test('GET /orders dan GET /orders/:id (mendemonstrasikan IDOR tanpa cek kepemilikan)', async () => {
+  test('GET /orders dan GET /orders/:id membatasi akses berdasarkan kepemilikan pesanan', async () => {
     const agent = request.agent(app);
 
+    // Login sebagai user dengan ID 2
     db.query.mockResolvedValueOnce({
       rows: [{ id: 2, name: 'Budi', email: 'budi@nutech.local', role: 'customer' }]
     });
-    await agent.post('/login').type('form').send({ email: 'budi@nutech.local', password: 'x' });
 
+    await agent
+      .post('/login')
+      .type('form')
+      .send({ email: 'budi@nutech.local', password: 'x' });
+
+    // User dapat melihat daftar pesanan miliknya
     db.query.mockResolvedValueOnce({
       rows: [
         {
@@ -122,38 +128,33 @@ describe('Rute Keranjang, Checkout & Pesanan (termasuk IDOR)', () => {
     expect(listRes.status).toBe(200);
     expect(listRes.text).toContain('#10');
 
-    // User id=2 mengakses pesanan milik user_id=99 (IDOR berhasil)
-    db.query
-      .mockResolvedValueOnce({
-        rows: [
-          {
-            id: 1,
-            user_id: 99,
-            recipient_name: 'Korban IDOR',
-            shipping_address: 'Jl. Rahasia No. 7',
-            total_amount: 12500000,
-            status: 'paid',
-            customer_email: 'korban@nutech.local'
-          }
-        ]
-      })
-      .mockResolvedValueOnce({
-        rows: [{ product_id: 1, product_name: 'Laptop', quantity: 1, unit_price: 12500000 }]
-      });
+    // User ID 2 mencoba mengakses pesanan milik user ID 99
+    db.query.mockResolvedValueOnce({ rows: [] });
 
     const idorRes = await agent.get('/orders/1');
-    expect(idorRes.status).toBe(200);
-    expect(idorRes.text).toContain('Korban IDOR');
-    expect(idorRes.text).toContain('Jl. Rahasia No. 7');
 
-    // ID tidak valid & 404
+    // Akses ditolak karena pesanan bukan milik user yang login
+    expect(idorRes.status).toBe(404);
+    expect(idorRes.text).not.toContain('Korban IDOR');
+    expect(idorRes.text).not.toContain('Jl. Rahasia No. 7');
+
+    // Pastikan query memeriksa ID pesanan dan ID pemilik
+    const [executedSql, params] = db.query.mock.calls[2];
+
+    expect(executedSql).toContain('WHERE o.id = $1 AND o.user_id = $2');
+    expect(params).toEqual([1, 2]);
+
+    // ID tidak valid
     const badId = await agent.get('/orders/invalid');
     expect(badId.status).toBe(400);
 
+    // Pesanan yang tidak ditemukan juga menghasilkan 404
     db.query.mockResolvedValueOnce({ rows: [] });
+
     const notFound = await agent.get('/orders/999');
     expect(notFound.status).toBe(404);
   });
+
 
   test('GET /orders dan GET /orders/:id redirect ke /login jika belum autentikasi', async () => {
     const listRes = await request(app).get('/orders');

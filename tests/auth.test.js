@@ -106,21 +106,27 @@ describe('Rute Autentikasi (Register, Login, Logout)', () => {
     expect(catalogRes.text).toContain('Budi (customer)');
   });
 
-  test('POST /login berhasil dan mendukung query SQL yang rentan SQLi (simulasi)', async () => {
-    db.query.mockResolvedValueOnce({
-      rows: [{ id: 1, name: 'Admin NuTech', email: 'admin@nutech.local', role: 'admin' }]
-    });
+
+  test('POST /login menggunakan parameterized query untuk mencegah SQL Injection', async () => {
+    db.query.mockResolvedValueOnce({ rows: [] });
+
+    const maliciousEmail = "' OR '1'='1' -- ";
 
     const res = await request(app)
       .post('/login')
       .type('form')
-      .send({ email: "' OR '1'='1' -- ", password: 'x' });
+      .send({ email: maliciousEmail, password: 'x' });
 
-    expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('/products');
-    const [executedSql] = db.query.mock.calls[0];
-    expect(executedSql).toContain("' OR '1'='1' -- ");
+    expect(res.status).toBe(401);
+
+    const [executedSql, params] = db.query.mock.calls[0];
+
+    expect(executedSql).toContain('WHERE email = $1 AND password_hash = $2');
+    expect(executedSql).not.toContain(maliciousEmail.trim());
+    expect(params[0]).toBe(maliciousEmail.trim());
+    expect(params[1]).toBeDefined();
   });
+
 
   test('POST /login mengembalikan 401 jika kredensial tidak cocok atau field kosong', async () => {
     db.query.mockResolvedValue({ rows: [] });

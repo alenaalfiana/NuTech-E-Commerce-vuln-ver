@@ -56,26 +56,24 @@ router.get('/login', (req, res) => {
 });
 
 /**
- * SENGAJA RENTAN:
- * - SQL Injection pada query login (string concatenation langsung)
- * - Hashing password lemah dengan MD5
- * - Tanpa CSRF token
- * - Tanpa rate limit (rawan brute force)
+ * Pengamanan:
+ * - Query login menggunakan parameterized query untuk mencegah SQL Injection.
+ * - Hashing password masih menggunakan MD5 (akan diremediasi terpisah).
+ * - CSRF protection dan rate limiting belum diterapkan.
  */
 router.post('/login', async (req, res, next) => {
   try {
     const { email = '', password = '' } = req.body;
     const passwordHash = hashPasswordMD5(password);
 
-    // Query rentan SQL Injection
-    const sql =
-      "SELECT id, name, email, role FROM users WHERE email = '" +
-      email +
-      "' AND password_hash = '" +
-      passwordHash +
-      "' LIMIT 1";
-
-    const result = await db.query(sql);
+    // Query menggunakan parameterized query untuk mencegah SQL Injection
+    const result = await db.query(
+      `SELECT id, name, email, role
+      FROM users
+      WHERE email = $1 AND password_hash = $2
+      LIMIT 1`,
+      [email.trim(), passwordHash]
+    );
 
     if (result.rows.length === 0) {
       return res.status(401).render('login', {

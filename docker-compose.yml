@@ -170,6 +170,27 @@ services:
     networks:
       - nutech-network
 
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: nutech-alertmanager
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_EXTERNAL_PORT:-9093}:9093"
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9093/-/healthy >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - nutech-network
+
 networks:
   nutech-network:
     name: nutech-network
@@ -182,3 +203,5 @@ volumes:
     name: nutech-prom-data
   nginx_logs:
     name: nutech-nginx-logs
+  alertmanager_data:
+    name: nutech-alertmanager-data

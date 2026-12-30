@@ -1,0 +1,15 @@
+=== Commit 3 Evidence: Alertmanager Configuration & Delivery ===
+
+$ docker exec nutech-alertmanager amtool check-config /etc/alertmanager/alertmanager.yml
+Checking '/etc/alertmanager/alertmanager.yml'  SUCCESS
+Found:
+ - global config
+ - route
+ - 0 inhibit rules
+ - 1 receivers
+ - 0 templates
+
+$ Alertmanager Active Alerts (POST /api/v2/alerts -> GET /api/v2/alerts)
+alertname             state  receivers
+---------             -----  ---------
+TestAlertVerification active {@{name=devsecops-webhook}}

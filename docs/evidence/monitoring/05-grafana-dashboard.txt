@@ -1,0 +1,29 @@
+=== Commit 5 Evidence: Grafana 8-Panel Dashboard & Full Stack Health ===
+
+$ GET http://127.0.0.1:3002/api/search
+id uid                      title                                                 url
+-- ---                      -----                                                 ---
+ 1 eg8unvcrjf0n4b           NuTech Digital                                        /dashboards/f/eg8unvcrjf0n4b/nutech-digital
+ 2 nutech-monitoring-8panel NuTech Digital - Infrastructure & Security Monitoring /d/nutech-monitoring-8panel/nutech-digital-infrastructure-and-security-monitoring
+
+$ Prometheus PromQL Query Verification (8 Mandatory Panels)
+1_up: count=5
+2_cpu: count=4
+3_mem: count=5
+4_disk_io: count=1
+5_http_req_rate: count=5
+6_http_err_4xx: count=1
+7_latency_p95: count=1
+8_nginx_active: count=1
+
+$ docker compose ps
+NAME                    IMAGE                                   COMMAND                  SERVICE          STATUS
+nutech-alertmanager     prom/alertmanager:v0.27.0               "/bin/alertmanager -…"   alertmanager     Up (healthy)
+nutech-app              nutech-digital:latest                   "docker-entrypoint.s…"   app              Up (healthy)
+nutech-cadvisor         gcr.io/cadvisor/cadvisor:v0.49.1        "/usr/bin/cadvisor -…"   cadvisor         Up (healthy)
+nutech-db               postgres:16-alpine                      "docker-entrypoint.s…"   db               Up (healthy)
+nutech-grafana          grafana/grafana:11.3.0                  "/run.sh"                grafana          Up (healthy)
+nutech-nginx            nginx:1.27-alpine                       "/docker-entrypoint.…"   nginx            Up (healthy)
+nutech-nginx-exporter   nginx/nginx-prometheus-exporter:1.4.0   "/usr/bin/nginx-prom…"   nginx-exporter   Up (healthy)
+nutech-node-exporter    prom/node-exporter:v1.8.2               "/bin/node_exporter …"   node-exporter    Up (healthy)
+nutech-prometheus       prom/prometheus:v2.55.1                 "/bin/prometheus --c…"   prometheus       Up (healthy)

@@ -1,0 +1,20 @@
+=== Commit 1 Evidence: Scrape app, node-exporter, cAdvisor, Nginx ===
+
+$ docker compose ps
+NAME                    IMAGE                                   COMMAND                  SERVICE          CREATED          STATUS                    PORTS
+nutech-app              nutech-digital:latest                   "docker-entrypoint.s…"   app              6 minutes ago    Up 5 minutes (healthy)    127.0.0.1:3001->3000/tcp
+nutech-cadvisor         gcr.io/cadvisor/cadvisor:v0.49.1        "/usr/bin/cadvisor -…"   cadvisor         6 minutes ago    Up 6 minutes (healthy)    127.0.0.1:8082->8080/tcp
+nutech-db               postgres:16-alpine                      "docker-entrypoint.s…"   db               6 minutes ago    Up 6 minutes (healthy)    127.0.0.1:5433->5432/tcp
+nutech-nginx            nginx:1.27-alpine                       "/docker-entrypoint.…"   nginx            6 minutes ago    Up 5 minutes (healthy)    127.0.0.1:8080->80/tcp
+nutech-nginx-exporter   nginx/nginx-prometheus-exporter:1.4.0   "/usr/bin/nginx-prom…"   nginx-exporter   30 seconds ago   Up 22 seconds (healthy)   127.0.0.1:9113->9113/tcp
+nutech-node-exporter    prom/node-exporter:v1.8.2               "/bin/node_exporter …"   node-exporter    6 minutes ago    Up 6 minutes (healthy)    127.0.0.1:9101->9100/tcp
+nutech-prometheus       prom/prometheus:v2.55.1                 "/bin/prometheus --c…"   prometheus       6 minutes ago    Up 5 minutes (healthy)    127.0.0.1:9091->9090/tcp
+
+$ Prometheus Active Targets (http://127.0.0.1:9091/api/v1/targets)
+job           health scrapeUrl
+---           ------ ---------
+cadvisor      up     http://cadvisor:8080/metrics
+nginx         up     http://nginx-exporter:9113/metrics
+node-exporter up     http://node-exporter:9100/metrics
+nutech-app    up     http://app:3000/metrics
+prometheus    up     http://localhost:9090/metrics

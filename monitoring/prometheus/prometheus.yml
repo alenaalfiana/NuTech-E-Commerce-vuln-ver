@@ -5,6 +5,9 @@ global:
     environment: "staging"
     project: "nutech-digital"
 
+rule_files:
+  - "/etc/prometheus/alert.rules.yml"
+
 scrape_configs:
   - job_name: "prometheus"
     static_configs:

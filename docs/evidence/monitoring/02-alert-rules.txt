@@ -1,0 +1,14 @@
+=== Commit 2 Evidence: 5 Prometheus Alert Rules ===
+
+$ docker exec nutech-prometheus promtool check rules /etc/prometheus/alert.rules.yml
+Checking /etc/prometheus/alert.rules.yml
+  SUCCESS: 5 rules found
+
+$ Prometheus Active Rules (http://127.0.0.1:9091/api/v1/rules)
+name              state    type
+----              -----    ----
+ServiceDown       inactive alerting
+HighCPUUsage      inactive alerting
+HighMemoryUsage   inactive alerting
+DiskSpaceCritical inactive alerting
+HighHTTPErrorRate inactive alerting

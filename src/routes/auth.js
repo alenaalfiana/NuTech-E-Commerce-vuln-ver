@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../config/db');
-const { hashPasswordMD5 } = require('../utils/crypto');
+const crypto = require('crypto');
+const { hashPassword, verifyPassword } = require('../utils/crypto');
 
 const router = express.Router();
 
@@ -12,10 +13,9 @@ router.get('/register', (req, res) => {
 });
 
 /**
- * SENGAJA RENTAN:
- * - Hashing password lemah dengan MD5 (tanpa salt)
- * - Tanpa CSRF token
- * - Tanpa rate limit
+ * Pengamanan:
+ * - Password baru disimpan menggunakan bcrypt.
+ * - CSRF protection dan rate limiting belum diterapkan.
  */
 router.post('/register', async (req, res, next) => {
   try {
@@ -27,7 +27,7 @@ router.post('/register', async (req, res, next) => {
       });
     }
 
-    const passwordHash = hashPasswordMD5(password);
+    const passwordHash = await hashPassword(password);
     const result = await db.query(
       `INSERT INTO users (name, email, password_hash, role)
        VALUES ($1, $2, $3, 'customer')
@@ -57,22 +57,22 @@ router.get('/login', (req, res) => {
 
 /**
  * Pengamanan:
- * - Query login menggunakan parameterized query untuk mencegah SQL Injection.
- * - Hashing password masih menggunakan MD5 (akan diremediasi terpisah).
+ * - Password diverifikasi menggunakan bcrypt.
+ * - Hash MD5 lama dimigrasikan ke bcrypt setelah login berhasil.
+ * - Query menggunakan parameterized query untuk mencegah SQL Injection.
  * - CSRF protection dan rate limiting belum diterapkan.
  */
+
 router.post('/login', async (req, res, next) => {
   try {
     const { email = '', password = '' } = req.body;
-    const passwordHash = hashPasswordMD5(password);
 
-    // Query menggunakan parameterized query untuk mencegah SQL Injection
     const result = await db.query(
-      `SELECT id, name, email, role
-      FROM users
-      WHERE email = $1 AND password_hash = $2
-      LIMIT 1`,
-      [email.trim(), passwordHash]
+      `SELECT id, name, email, role, password_hash
+       FROM users
+       WHERE email = $1
+       LIMIT 1`,
+      [email.trim()]
     );
 
     if (result.rows.length === 0) {
@@ -82,7 +82,51 @@ router.post('/login', async (req, res, next) => {
       });
     }
 
-    req.session.user = result.rows[0];
+    const user = result.rows[0];
+    const storedHash = user.password_hash;
+
+    let isValidPassword = false;
+
+    // Verifikasi password bcrypt.
+    if (/^\$2[aby]\$\d{2}\$/.test(storedHash)) {
+      isValidPassword = await verifyPassword(password, storedHash);
+    } else {
+      // Verifikasi password MD5 lama.
+      const legacyHash = crypto
+        .createHash('md5')
+        .update(String(password))
+        .digest('hex');
+
+      const storedBuffer = Buffer.from(storedHash, 'hex');
+      const legacyBuffer = Buffer.from(legacyHash, 'hex');
+
+      isValidPassword =
+        storedBuffer.length === legacyBuffer.length &&
+        crypto.timingSafeEqual(storedBuffer, legacyBuffer);
+
+      // Migrasi otomatis MD5 ke bcrypt setelah login berhasil.
+      if (isValidPassword) {
+        const newHash = await hashPassword(password);
+
+        await db.query(
+          `UPDATE users
+           SET password_hash = $1
+           WHERE id = $2 AND password_hash = $3`,
+          [newHash, user.id, storedHash]
+        );
+      }
+    }
+
+    if (!isValidPassword) {
+      return res.status(401).render('login', {
+        title: 'Masuk - NuTech Digital',
+        error: 'Email atau password salah.'
+      });
+    }
+
+    const { password_hash, ...safeUser } = user;
+    req.session.user = safeUser;
+
     return res.redirect('/products');
   } catch (err) {
     return next(err);

@@ -136,11 +136,14 @@ pipeline {
                     return exists
                 }
             }
-            steps {
-                sh '''
-                    ansible-playbook -i ansible/inventory/staging.ini "$ANSIBLE_PLAYBOOK" \
-                      --extra-vars "app_version=${BUILD_NUMBER} deploy_env=staging"
-                '''
+                       steps {
+                withCredentials([file(credentialsId: 'ansible-vault-password', variable: 'VAULT_PASS_FILE')]) {
+                    sh '''
+                        ansible-playbook -i ansible/inventory/staging.ini "$ANSIBLE_PLAYBOOK" \
+                          --vault-password-file "$VAULT_PASS_FILE" \
+                          --extra-vars "app_version=${BUILD_NUMBER} deploy_env=staging"
+                    '''
+                }
             }
             post {
                 failure {

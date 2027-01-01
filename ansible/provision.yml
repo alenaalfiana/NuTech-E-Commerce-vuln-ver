@@ -1,0 +1,28 @@
+
+---
+- name: Provision NuTech Staging Server
+  hosts: staging
+  become: true
+
+  tasks:
+    - name: Update package repository
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install required packages
+      ansible.builtin.apt:
+        name:
+          - git
+          - curl
+          - python3
+          - python3-pip
+          - docker.io
+          - docker-compose-v2
+        state: present
+
+    - name: Ensure Docker service is running
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true

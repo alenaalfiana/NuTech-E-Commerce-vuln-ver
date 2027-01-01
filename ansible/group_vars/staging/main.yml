@@ -1,5 +1,5 @@
 ---
-environment: staging
+deploy_environment: staging
 app_name: nutech-digital
 app_directory: /opt/nutech-ecommerce
 app_port: 8080

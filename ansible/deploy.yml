@@ -59,10 +59,15 @@
       changed_when: "'Started' in compose_result.stdout or 'Created' in compose_result.stdout or 'Built' in compose_result.stdout"
 
     - name: Wait for application health endpoint
-      ansible.builtin.uri:
-        url: "{{ healthcheck_url }}"
-        status_code: 200
+      ansible.builtin.command:
+        argv:
+          - curl
+          - --fail
+          - --silent
+          - --show-error
+          - "{{ healthcheck_url }}"
       register: health_result
+      changed_when: false
       retries: 10
       delay: 10
-      until: health_result.status == 200
+      until: health_result.rc == 0

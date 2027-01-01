@@ -1,0 +1,8 @@
+---
+environment: staging
+app_name: nutech-digital
+app_directory: /opt/nutech-ecommerce
+app_port: 8080
+app_internal_port: 3000
+healthcheck_url: http://127.0.0.1:8080/health
+compose_file: docker-compose.yml

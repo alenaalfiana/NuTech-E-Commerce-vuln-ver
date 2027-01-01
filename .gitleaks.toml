@@ -1,0 +1,17 @@
+title = "NuTech GitLeaks"
+
+# Pakai semua aturan bawaan GitLeaks
+[extend]
+useDefault = true
+
+# Aturan tambahan: password/secret aplikasi ditulis langsung
+[[rules]]
+id = "nutech-env-secret"
+description = "Password atau session secret NuTech ditulis langsung"
+regex = '''\b(DB_PASSWORD|SESSION_SECRET|SEED_ADMIN_PASSWORD|SEED_USER_PASSWORD)[ \t]*[=:][ \t]*["']?([A-Za-z0-9!@#%^&*_+\-]{8,})'''
+secretGroup = 2
+
+# Nilai contoh di .env.example bukan secret
+[[allowlists]]
+description = "Placeholder"
+regexes = ['''^replace_with_''']

@@ -1,5 +1,4 @@
 const request = require('supertest');
-const crypto = require('crypto');
 const express = require('express');
 
 jest.mock('../src/config/db', () => ({
@@ -154,60 +153,14 @@ describe('Rute Autentikasi (Register, Login, Logout)', () => {
     expect(catalogRes.text).toContain('Budi (customer)');
   });
 
-  test('POST /login berhasil dengan password MD5 lama dan otomatis migrasi ke bcrypt', async () => {
-    const agent = request.agent(app);
-    const password = 'legacy-password';
-
-    const legacyHash = crypto
-      .createHash('md5')
-      .update(password)
-      .digest('hex');
-
-    db.query
-      .mockResolvedValueOnce({
-        rows: [{
-          id: 5,
-          name: 'Legacy User',
-          email: 'legacy@nutech.local',
-          role: 'customer',
-          password_hash: legacyHash
-        }]
-      })
-      .mockResolvedValueOnce({ rows: [] });
-
-    const res = await agent
-      .post('/login')
-      .type('form')
-      .send({
-        email: 'legacy@nutech.local',
-        password
-      });
-
-    expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('/products');
-    expect(db.query).toHaveBeenCalledTimes(2);
-
-    const [updateSql, params] = db.query.mock.calls[1];
-
-    expect(updateSql).toContain('UPDATE users');
-    expect(params[0]).toMatch(/^\$2[aby]\$\d{2}\$/);
-    expect(params[1]).toBe(5);
-    expect(params[2]).toBe(legacyHash);
-  });
-
-  test('POST /login menolak password MD5 lama yang salah', async () => {
-    const legacyHash = crypto
-      .createHash('md5')
-      .update('correct-password')
-      .digest('hex');
-
+  test('POST /login menolak password MD5 lama', async () => {
     db.query.mockResolvedValueOnce({
       rows: [{
-        id: 6,
+        id: 5,
         name: 'Legacy User',
         email: 'legacy@nutech.local',
         role: 'customer',
-        password_hash: legacyHash
+        password_hash: '5f4dcc3b5aa765d61d8327deb882cf99'
       }]
     });
 
@@ -216,7 +169,7 @@ describe('Rute Autentikasi (Register, Login, Logout)', () => {
       .type('form')
       .send({
         email: 'legacy@nutech.local',
-        password: 'wrong-password'
+        password: 'password'
       });
 
     expect(res.status).toBe(401);

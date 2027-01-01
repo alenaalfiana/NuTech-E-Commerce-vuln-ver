@@ -1,6 +1,5 @@
 const express = require('express');
 const db = require('../config/db');
-const crypto = require('crypto');
 const { hashPassword, verifyPassword } = require('../utils/crypto');
 
 const router = express.Router();
@@ -20,6 +19,7 @@ router.get('/register', (req, res) => {
 router.post('/register', async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
+
     if (!name || !email || !password) {
       return res.status(400).render('register', {
         title: 'Daftar Akun - NuTech Digital',
@@ -28,6 +28,7 @@ router.post('/register', async (req, res, next) => {
     }
 
     const passwordHash = await hashPassword(password);
+
     const result = await db.query(
       `INSERT INTO users (name, email, password_hash, role)
        VALUES ($1, $2, $3, 'customer')
@@ -44,6 +45,7 @@ router.post('/register', async (req, res, next) => {
         error: 'Email sudah terdaftar.'
       });
     }
+
     return next(err);
   }
 });
@@ -58,11 +60,10 @@ router.get('/login', (req, res) => {
 /**
  * Pengamanan:
  * - Password diverifikasi menggunakan bcrypt.
- * - Hash MD5 lama dimigrasikan ke bcrypt setelah login berhasil.
+ * - Hash MD5 lama tidak lagi digunakan.
  * - Query menggunakan parameterized query untuk mencegah SQL Injection.
  * - CSRF protection dan rate limiting belum diterapkan.
  */
-
 router.post('/login', async (req, res, next) => {
   try {
     const { email = '', password = '' } = req.body;
@@ -85,37 +86,22 @@ router.post('/login', async (req, res, next) => {
     const user = result.rows[0];
     const storedHash = user.password_hash;
 
-    let isValidPassword = false;
+    // Hanya menerima password hash bcrypt.
+    const isBcryptHash =
+      typeof storedHash === 'string' &&
+      /^\$2[aby]\$\d{2}\$/.test(storedHash);
 
-    // Verifikasi password bcrypt.
-    if (/^\$2[aby]\$\d{2}\$/.test(storedHash)) {
-      isValidPassword = await verifyPassword(password, storedHash);
-    } else {
-      // Verifikasi password MD5 lama.
-      const legacyHash = crypto
-        .createHash('md5')
-        .update(String(password))
-        .digest('hex');
-
-      const storedBuffer = Buffer.from(storedHash, 'hex');
-      const legacyBuffer = Buffer.from(legacyHash, 'hex');
-
-      isValidPassword =
-        storedBuffer.length === legacyBuffer.length &&
-        crypto.timingSafeEqual(storedBuffer, legacyBuffer);
-
-      // Migrasi otomatis MD5 ke bcrypt setelah login berhasil.
-      if (isValidPassword) {
-        const newHash = await hashPassword(password);
-
-        await db.query(
-          `UPDATE users
-           SET password_hash = $1
-           WHERE id = $2 AND password_hash = $3`,
-          [newHash, user.id, storedHash]
-        );
-      }
+    if (!isBcryptHash) {
+      return res.status(401).render('login', {
+        title: 'Masuk - NuTech Digital',
+        error: 'Email atau password salah.'
+      });
     }
+
+    const isValidPassword = await verifyPassword(
+      password,
+      storedHash
+    );
 
     if (!isValidPassword) {
       return res.status(401).render('login', {
@@ -125,6 +111,7 @@ router.post('/login', async (req, res, next) => {
     }
 
     const { password_hash, ...safeUser } = user;
+
     req.session.user = safeUser;
 
     return res.redirect('/products');
@@ -137,6 +124,7 @@ router.post('/logout', (req, res, next) => {
   if (!req.session) {
     return res.redirect('/login');
   }
+
   return req.session.destroy((err) => {
     if (err) return next(err);
     return res.redirect('/login');
@@ -147,6 +135,7 @@ router.get('/logout', (req, res, next) => {
   if (!req.session) {
     return res.redirect('/login');
   }
+
   return req.session.destroy((err) => {
     if (err) return next(err);
     return res.redirect('/login');

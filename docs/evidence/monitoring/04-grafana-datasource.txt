@@ -1,0 +1,12 @@
+=== Commit 4 Evidence: Grafana Provisioning Datasource ===
+
+$ docker compose ps grafana
+nutech-grafana   grafana/grafana:11.3.0   "/run.sh"   grafana   Up (healthy)   127.0.0.1:3002->3000/tcp
+
+$ GET http://127.0.0.1:3002/api/datasources
+id        : 1
+uid       : prometheus
+name      : Prometheus
+type      : prometheus
+url       : http://prometheus:9090
+isDefault : true

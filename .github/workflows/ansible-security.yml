@@ -1,0 +1,46 @@
+
+name: Ansible Security CI
+
+on:
+  push:
+    branches:
+      - develop
+      - feature/ansible
+  pull_request:
+    branches:
+      - develop
+
+jobs:
+  ansible-security:
+    name: Ansible Syntax Check and Checkov
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Ansible and Checkov
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible-core checkov
+
+      - name: Ansible Syntax Check - Provision
+        run: |
+          ansible-playbook --syntax-check \
+            -i ansible/inventory/staging.ini \
+            ansible/provision.yml
+
+      - name: Ansible Syntax Check - Deploy
+        run: |
+          ansible-playbook --syntax-check \
+            -i ansible/inventory/staging.ini \
+            ansible/deploy.yml
+
+      - name: Checkov Security Scan
+        run: |
+          checkov -d ansible --framework ansible

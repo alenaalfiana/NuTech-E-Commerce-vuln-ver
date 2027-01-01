@@ -1,0 +1,4 @@
+---
+server_environment: staging
+server_role: application
+ansible_connection: local

@@ -1,0 +1,73 @@
+
+---
+- name: Deploy NuTech E-Commerce to Staging
+  hosts: staging
+  become: true
+
+  vars:
+    app_repository: "https://github.com/alenaalfiana/NuTech-E-Commerce-vuln-ver.git"
+    app_branch: develop
+
+  tasks:
+    - name: Ensure application directory exists
+      ansible.builtin.file:
+        path: "{{ app_directory }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Checkout application repository
+      ansible.builtin.git:
+        repo: "{{ app_repository }}"
+        dest: "{{ app_directory }}"
+        version: "{{ app_branch }}"
+        update: true
+        force: false
+
+    - name: Validate required secrets
+      ansible.builtin.assert:
+        that:
+          - db_password is defined
+          - db_password | length > 0
+          - session_secret is defined
+          - session_secret | length > 0
+        fail_msg: "DB_PASSWORD dan SESSION_SECRET wajib disediakan melalui Ansible Vault atau secret management."
+
+    - name: Create application environment file
+      ansible.builtin.copy:
+        dest: "{{ app_directory }}/.env"
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          DB_NAME=nutech_digital
+          DB_USER=nutech_user
+          DB_PASSWORD={{ db_password }}
+          SESSION_SECRET={{ session_secret }}
+          APP_EXTERNAL_PORT=3001
+          DB_EXTERNAL_PORT=5433
+          PROM_EXTERNAL_PORT=9091
+          NGINX_EXTERNAL_PORT=8080
+      no_log: true
+
+    - name: Start application using Docker Compose
+      ansible.builtin.command:
+        cmd: docker compose up -d --build
+        chdir: "{{ app_directory }}"
+      register: compose_result
+      changed_when: "'Started' in compose_result.stdout or 'Created' in compose_result.stdout or 'Built' in compose_result.stdout"
+
+    - name: Wait for application health endpoint
+      ansible.builtin.command:
+        argv:
+          - curl
+          - --fail
+          - --silent
+          - --show-error
+          - "{{ healthcheck_url }}"
+      register: health_result
+      changed_when: false
+      retries: 10
+      delay: 10
+      until: health_result.rc == 0

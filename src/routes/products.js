@@ -6,9 +6,11 @@ const router = express.Router();
 
 /**
  * Daftar & pencarian produk.
- * SENGAJA RENTAN:
- * - SQL Injection pada parameter pencarian `q` (string concatenation)
- * - Reflected XSS saat `q` dirender unescaped di template `products.ejs`
+ * Pengamanan:
+ * - Output searchQuery menggunakan HTML escaping di template products.ejs
+ *   untuk mencegah Reflected XSS.
+ * - Query pencarian menggunakan parameterized query
+ *   untuk mencegah SQL Injection.
  */
 async function listProductsHandler(req, res, next) {
   try {
@@ -17,15 +19,16 @@ async function listProductsHandler(req, res, next) {
 
     let result;
     if (q) {
-      const sql =
-        "SELECT id, name, category, price, stock, description, image_url FROM products WHERE name ILIKE '%" +
-        q +
-        "%' OR category ILIKE '%" +
-        q +
-        "%' OR description ILIKE '%" +
-        q +
-        "%' ORDER BY id ASC";
-      result = await db.query(sql);
+      const sql = `
+        SELECT id, name, category, price, stock, description, image_url
+        FROM products
+        WHERE name ILIKE $1
+          OR category ILIKE $1
+          OR description ILIKE $1
+        ORDER BY id ASC
+      `;
+
+      result = await db.query(sql, [`%${q}%`]);
     } else {
       const orderClause = prefs.sort === 'price_asc' ? 'price ASC' : 'id ASC';
       result = await db.query(
@@ -88,10 +91,11 @@ router.get('/products/:id', async (req, res, next) => {
 
 /**
  * Tambah review produk.
- * SENGAJA RENTAN:
- * - Stored XSS: input `reviewer_name` dan `comment` disimpan apa adanya tanpa sanitasi
- *   dan ditampilkan unescaped (<%- ... %>) di `product-detail.ejs`
- * - Tanpa CSRF token
+ * Pengamanan:
+ * - Output reviewer_name dan comment menggunakan HTML escaping
+ *   di template product-detail.ejs untuk mencegah Stored XSS.
+ * - Input review disimpan melalui parameterized query.
+ * - CSRF protection masih belum diterapkan.
  */
 router.post('/products/:id/reviews', async (req, res, next) => {
   try {

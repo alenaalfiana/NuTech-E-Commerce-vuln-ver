@@ -106,9 +106,54 @@ pipeline {
             }
         }
 
-        // Placeholder untuk integrasi SonarQube + Quality Gate pada tahap berikutnya:
-        // stage('SonarQube Analysis') { ... }
-        // stage('Quality Gate') { ... }
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('sonarqube') {
+                        sh "\"${scannerHome}/bin/sonar-scanner\""
+                    }
+                }
+            }
+            post {
+                failure {
+                    script {
+                        notifyDiscord(
+                            'FAILED',
+                            'SonarQube Analysis',
+                            'Analisis kode oleh SonarQube gagal.'
+                        )
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    script {
+                        def qg = waitForQualityGate()
+
+                        if (qg.status != 'OK') {
+                            error "Quality Gate gagal: ${qg.status}"
+                        }
+                    }
+                }
+            }
+            post {
+                failure {
+                    script {
+                        notifyDiscord(
+                            'FAILED',
+                            'Quality Gate',
+                            'Quality Gate tidak memenuhi kriteria.'
+                        )
+                    }
+                }
+            }
+        }
+
 
         stage('Archive') {
             steps {

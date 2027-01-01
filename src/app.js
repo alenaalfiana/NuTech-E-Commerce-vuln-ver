@@ -42,9 +42,9 @@ function createApp() {
       resave: false,
       saveUninitialized: false,
       cookie: {
-        httpOnly: false, // SENGAJA RENTAN: memudahkan demonstrasi XSS mencuri cookie/session
+        httpOnly: true,
         sameSite: 'lax',
-        secure: false
+        secure: process.env.NODE_ENV === 'production'
       }
     })
   );

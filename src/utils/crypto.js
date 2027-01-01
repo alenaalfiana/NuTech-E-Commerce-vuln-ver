@@ -1,13 +1,16 @@
-const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 
-/**
- * SENGAJA RENTAN (CWE-328 / OWASP A02:2021 Cryptographic Failures):
- * Menggunakan MD5 tanpa salt untuk hashing password.
- */
-function hashPasswordMD5(password) {
-  return crypto.createHash('md5').update(String(password)).digest('hex');
+const SALT_ROUNDS = 12;
+
+async function hashPassword(password) {
+  return bcrypt.hash(String(password), SALT_ROUNDS);
+}
+
+async function verifyPassword(password, passwordHash) {
+  return bcrypt.compare(String(password), passwordHash);
 }
 
 module.exports = {
-  hashPasswordMD5
+  hashPassword,
+  verifyPassword
 };

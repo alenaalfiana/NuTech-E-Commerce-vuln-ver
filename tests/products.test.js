@@ -41,17 +41,38 @@ describe('Rute Produk & Review', () => {
     expect(db.query.mock.calls[1][0]).toContain('ORDER BY price ASC');
   });
 
-  test('GET /products?q= merender reflected XSS tanpa escaping (sengaja rentan)', async () => {
+  test('GET /products?q= menggunakan parameterized query untuk mencegah SQL Injection', async () => {
+    db.query.mockResolvedValueOnce({ rows: [] });
+
+    const maliciousInput = "' OR '1'='1' --";
+
+    const res = await request(app)
+      .get(`/products?q=${encodeURIComponent(maliciousInput)}`);
+
+    expect(res.status).toBe(200);
+
+    const [executedSql, params] = db.query.mock.calls[0];
+
+    expect(executedSql).toContain('WHERE name ILIKE $1');
+    expect(executedSql).toContain('OR category ILIKE $1');
+    expect(executedSql).toContain('OR description ILIKE $1');
+
+    expect(executedSql).not.toContain(maliciousInput);
+    expect(params[0]).toBe(`%${maliciousInput}%`);
+  });
+
+  test('GET /products?q= melakukan escaping untuk mencegah reflected XSS', async () => {
     db.query.mockResolvedValueOnce({ rows: [] });
     const payload = '<script>alert(1)</script>';
 
     const res = await request(app).get(`/products?q=${encodeURIComponent(payload)}`);
+
     expect(res.status).toBe(200);
-    expect(res.text).toContain(payload);
-    expect(db.query.mock.calls[0][0]).toContain(payload);
+    expect(res.text).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(res.text).not.toContain(payload);
   });
 
-  test('GET /products/:id menampilkan detail produk dan review (termasuk stored XSS)', async () => {
+  test('GET /products/:id melakukan escaping pada nama dan komentar review untuk mencegah stored XSS', async () => {
     db.query
       .mockResolvedValueOnce({
         rows: [
@@ -81,7 +102,8 @@ describe('Rute Produk & Review', () => {
     const res = await request(app).get('/products/1');
     expect(res.status).toBe(200);
     expect(res.text).toContain('NuTech ProBook X1');
-    expect(res.text).toContain('<img src=x onerror=alert(1)>');
+    expect(res.text).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(res.text).not.toContain('<img src=x onerror=alert(1)>');
   });
 
   test('GET /products/:id mengembalikan 400 untuk ID invalid dan 404 jika tidak ditemukan', async () => {

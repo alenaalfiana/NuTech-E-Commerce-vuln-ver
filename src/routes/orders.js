@@ -30,10 +30,10 @@ router.get('/orders', requireAuth, async (req, res, next) => {
 
 /**
  * Detail pesanan.
- * SENGAJA RENTAN (CWE-639 / OWASP A01:2021 Broken Access Control - IDOR):
- * Mengambil detail pesanan berdasarkan `:id` TANPA memeriksa apakah
- * `order.user_id === req.session.user.id`. Setiap user yang login dapat melihat
- * pesanan milik pengguna lain dengan mengganti ID di URL.
+ * Pengamanan:
+ * - Query memeriksa ID pesanan dan user_id pengguna yang sedang login
+ *   untuk mencegah IDOR (CWE-639 / OWASP A01:2021 Broken Access Control).
+ * - Pesanan yang bukan milik pengguna tidak dapat diakses.
  */
 router.get('/orders/:id', requireAuth, async (req, res, next) => {
   try {
@@ -49,8 +49,8 @@ router.get('/orders/:id', requireAuth, async (req, res, next) => {
               u.email AS customer_email
        FROM orders o
        LEFT JOIN users u ON u.id = o.user_id
-       WHERE o.id = $1`,
-      [orderId]
+       WHERE o.id = $1 AND o.user_id = $2`,
+      [orderId, req.session.user.id]
     );
 
     if (orderRes.rows.length === 0) {

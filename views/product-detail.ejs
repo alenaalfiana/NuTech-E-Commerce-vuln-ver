@@ -50,10 +50,10 @@
       <% reviews.forEach(function(review) { %>
         <div class="card review-item">
           <div class="review-header">
-            <strong><%- review.reviewer_name %></strong>
+            <strong><%= review.reviewer_name %></strong>
             <span>Rating: <%= review.rating %>/5</span>
           </div>
-          <p><%- review.comment %></p>
+          <p><%= review.comment %></p>
         </div>
       <% }) %>
     <% } %>

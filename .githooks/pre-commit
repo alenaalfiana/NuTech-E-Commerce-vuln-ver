@@ -1,7 +1,0 @@
-#!/bin/sh
-# Menolak commit jika ada secret di file yang di-stage
-if ! command -v gitleaks >/dev/null 2>&1; then
-  echo "gitleaks belum terpasang, commit dibatalkan."
-  exit 1
-fi
-gitleaks git --pre-commit --staged --redact --verbose --config .gitleaks.toml

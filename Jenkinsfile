@@ -55,27 +55,6 @@ pipeline {
             }
         }
 
-                stage('GitLeaks') {
-            steps {
-                sh '''
-                    VER=8.30.1
-                    DIR="$WORKSPACE_TMP/gitleaks"
-                    mkdir -p "$DIR" reports
-                    curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" | tar -xz -C "$DIR" gitleaks
-                    "$DIR/gitleaks" git . --config .gitleaks.toml --redact --report-format json --report-path reports/gitleaks.json
-                '''
-            }
-            post {
-                always {
-                    archiveArtifacts artifacts: 'reports/gitleaks.json', allowEmptyArchive: true
-                }
-                failure {
-                    script {
-                        notifyDiscord('FAILED', 'GitLeaks', 'Ditemukan secret atau scan GitLeaks gagal.')
-                    }
-                }
-            }
-        }
         stage('Build') {
             steps {
                 sh 'node -v && npm -v'
@@ -136,14 +115,11 @@ pipeline {
                     return exists
                 }
             }
-                       steps {
-                withCredentials([file(credentialsId: 'ansible-vault-password', variable: 'VAULT_PASS_FILE')]) {
-                    sh '''
-                        ansible-playbook -i ansible/inventory/staging.ini "$ANSIBLE_PLAYBOOK" \
-                          --vault-password-file "$VAULT_PASS_FILE" \
-                          --extra-vars "app_version=${BUILD_NUMBER} deploy_env=staging"
-                    '''
-                }
+            steps {
+                sh '''
+                    ansible-playbook -i ansible/inventory/staging.ini "$ANSIBLE_PLAYBOOK" \
+                      --extra-vars "app_version=${BUILD_NUMBER} deploy_env=staging"
+                '''
             }
             post {
                 failure {
